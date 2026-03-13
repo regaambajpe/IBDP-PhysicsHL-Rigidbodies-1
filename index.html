@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IBDP Physics HL - Rigid Body Mechanics</title>
+    
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for Graphing -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- MathJax for IB Physics Equations -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- Tailwind Config for Warm Pastel Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pastel: {
+                            bg: '#FFF8F0', // Warm off-white
+                            card: '#FFEDD8', // Soft peach/sand
+                            accent: '#F4A261', // Sandy orange
+                            primary: '#E76F51', // Burnt sienna
+                            text: '#264653', // Deep slate for contrast
+                            success: '#2A9D8F', // Soft teal for correct answers
+                            muted: '#D4C5B9'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Merriweather', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #FFF8F0; color: #264653; }
+        .tab-btn { transition: all 0.3s ease; }
+        .tab-btn.active { border-bottom: 4px solid #E76F51; color: #E76F51; font-weight: bold; }
+        canvas { touch-action: none; /* Prevent scrolling when dragging on canvas */ }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #FFEDD8; }
+        ::-webkit-scrollbar-thumb { background: #F4A261; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #E76F51; }
+
+        /* Confetti Canvas */
+        #confetti-canvas { pointer-events: none; z-index: 100; }
+
+        /* 3D Flip Cards for Equations */
+        .flip-card { background-color: transparent; perspective: 1000px; height: 160px; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; }
+        .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 2px solid #FFEDD8; }
+        .flip-card-front { background-color: white; color: #264653; border-color: #F4A261; }
+        .flip-card-back { background-color: #F4A261; color: white; transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Confetti Canvas overlay -->
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full hidden"></canvas>
+
+    <!-- ================= LANDING PAGE / REGISTRATION ================= -->
+    <div id="landing-page" class="flex-grow flex flex-col items-center justify-center p-6 bg-pastel-bg z-50">
+        <div class="max-w-xl w-full bg-pastel-card p-10 rounded-3xl shadow-xl border border-pastel-accent/30 animate-fade-in text-center relative overflow-hidden">
+            
+            <!-- Landing Page Vector Graphic (Pulley System) -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-32 h-32 mx-auto mb-6 drop-shadow-md">
+                <!-- Mount -->
+                <path d="M 40 10 L 60 10 L 55 35 L 45 35 Z" fill="#F4A261"/>
+                <!-- Pulley wheel -->
+                <circle cx="50" cy="35" r="22" fill="#D4C5B9" stroke="#264653" stroke-width="4"/>
+                <circle cx="50" cy="35" r="5" fill="#264653"/>
+                <!-- Rope -->
+                <line x1="28" y1="35" x2="28" y2="85" stroke="#E76F51" stroke-width="3"/>
+                <line x1="72" y1="35" x2="72" y2="60" stroke="#E76F51" stroke-width="3"/>
+                <!-- Mass 1 (Heavy) -->
+                <rect x="18" y="85" width="20" height="24" fill="#264653" rx="2"/>
+                <text x="28" y="101" fill="white" font-size="12" font-weight="bold" text-anchor="middle" font-family="sans-serif">M</text>
+                <!-- Mass 2 (Light) -->
+                <rect x="64" y="60" width="16" height="16" fill="#2A9D8F" rx="2"/>
+                <text x="72" y="72" fill="white" font-size="10" font-weight="bold" text-anchor="middle" font-family="sans-serif">m</text>
+            </svg>
+
+            <h1 class="text-4xl font-bold text-pastel-primary mb-2">Rigid Body Mechanics</h1>
+            <h2 class="text-lg font-semibold text-pastel-text/70 uppercase tracking-widest mb-8">Virtual Laboratory</h2>
+            
+            <p class="text-pastel-text mb-8">Welcome! Please enter your details below to begin the simulation and assessment. Your information will be used to generate your final certificate.</p>
+            
+            <form id="registration-form" class="space-y-5 text-left" onsubmit="startLab(event)">
+                <div>
+                    <label class="block font-bold text-pastel-text mb-1">Full Name</label>
+                    <input type="text" id="reg-name" required class="w-full p-3 rounded-xl border border-pastel-muted focus:outline-none focus:border-pastel-primary focus:ring-1 focus:ring-pastel-primary shadow-sm" placeholder="e.g. Marie Curie">
+                </div>
+                <div>
+                    <label class="block font-bold text-pastel-text mb-1">Class and Section</label>
+                    <input type="text" id="reg-section" required class="w-full p-3 rounded-xl border border-pastel-muted focus:outline-none focus:border-pastel-primary focus:ring-1 focus:ring-pastel-primary shadow-sm" placeholder="e.g. IBDP Year 12 HL">
+                </div>
+                <div>
+                    <label class="block font-bold text-pastel-text mb-1">School Name</label>
+                    <input type="text" id="reg-school" required class="w-full p-3 rounded-xl border border-pastel-muted focus:outline-none focus:border-pastel-primary focus:ring-1 focus:ring-pastel-primary shadow-sm" placeholder="Enter your school name">
+                </div>
+                <button type="submit" class="w-full mt-6 bg-pastel-primary text-white py-4 rounded-xl font-bold text-xl hover:bg-orange-600 transition shadow-lg transform hover:-translate-y-1">Enter Laboratory</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APP (Hidden until registered) ================= -->
+    <div id="main-app" class="hidden flex-col flex-grow">
+        <!-- Header -->
+        <header class="bg-pastel-card shadow-sm py-6 px-8 flex justify-between items-center border-b border-pastel-accent/30">
+            <div class="flex items-center">
+                <!-- Header Vector Graphic (Gear Icon) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mr-4 text-pastel-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <div>
+                    <h1 class="text-3xl font-bold text-pastel-primary">Rigid Body Mechanics Lab</h1>
+                    <h2 class="text-sm font-semibold text-pastel-text/70 uppercase tracking-widest mt-1">IBDP Physics HL • Topic A.4</h2>
+                </div>
+            </div>
+            <div class="hidden md:flex flex-col text-right items-end">
+                <span id="header-student-name" class="font-bold text-pastel-primary text-lg"></span>
+                <span id="header-student-school" class="text-sm text-pastel-text/80 italic mb-2"></span>
+                <!-- Main Reset / Start Over Button -->
+                <button onclick="globalReset()" class="text-xs font-bold bg-pastel-muted text-pastel-text px-4 py-1.5 rounded-lg hover:bg-red-300 hover:text-red-900 transition flex items-center gap-1 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    Start Over
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex justify-center bg-pastel-bg border-b border-pastel-muted pt-4 sticky top-0 z-10">
+            <button onclick="switchTab('theory')" id="tab-theory" class="tab-btn active px-8 py-3 text-lg text-pastel-text/70 hover:text-pastel-primary focus:outline-none">1. Theory & Setup</button>
+            <button onclick="switchTab('lab')" id="tab-lab" class="tab-btn px-8 py-3 text-lg text-pastel-text/70 hover:text-pastel-primary focus:outline-none">2. The Sandbox Lab</button>
+            <button onclick="switchTab('assessment')" id="tab-assessment" class="tab-btn px-8 py-3 text-lg text-pastel-text/70 hover:text-pastel-primary focus:outline-none">3. Final Assessment</button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow p-6 max-w-7xl mx-auto w-full">
+
+            <!-- ================= TAB 1: THEORY ================= -->
+            <section id="content-theory" class="space-y-8 animate-fade-in flex flex-col h-full">
+                <div class="bg-pastel-card p-8 rounded-2xl shadow-sm flex-grow">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h2 class="text-3xl font-bold text-pastel-primary mb-4">Understanding the Experiment</h2>
+                            <p class="text-lg max-w-4xl">In this virtual laboratory, you will investigate the rotational dynamics of a rigid body (a pulley) as a hanging mass causes it to unspool and accelerate. By changing the shape, mass, and radius of the pulley, you can observe how its <strong>Moment of Inertia (\(I\))</strong> affects the system's acceleration.</p>
+                        </div>
+                        <!-- Little decorative top vector -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-20 h-20 opacity-80 hidden md:block">
+                            <ellipse cx="50" cy="50" rx="30" ry="10" fill="#E76F51" stroke="#264653" stroke-width="3"/>
+                            <path d="M 50 20 L 65 50 L 35 50 Z" fill="#F4A261" stroke="#264653" stroke-width="3"/>
+                            <path d="M 50 80 L 60 50 L 40 50 Z" fill="#2A9D8F" stroke="#264653" stroke-width="3"/>
+                            <line x1="50" y1="5" x2="50" y2="20" stroke="#264653" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="50" y1="80" x2="50" y2="95" stroke="#264653" stroke-width="4" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-pastel-text mb-4 mt-8">Key Equations <span class="text-sm font-normal italic text-pastel-primary ml-2">(Hover / Tap to flip for definitions)</span></h3>
+                    
+                    <!-- Flipcard Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        
+                        <!-- Eq 1: Newton's 2nd Law -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h4 class="font-bold text-sm text-pastel-text/70 uppercase tracking-wide mb-3">Newton's 2nd Law</h4>
+                                    <div class="text-2xl font-bold">$$\tau = I\alpha$$</div>
+                                </div>
+                                <div class="flip-card-back">
+                                    <h4 class="font-bold text-sm border-b border-white/30 pb-1 mb-2">Definition</h4>
+                                    <p class="text-sm leading-tight">The net torque on a rigid body is equal to its moment of inertia multiplied by its angular acceleration. (Rotational equivalent of $F=ma$).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Eq 2: Torque -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h4 class="font-bold text-sm text-pastel-text/70 uppercase tracking-wide mb-3">Torque</h4>
+                                    <div class="text-2xl font-bold">$$\tau = F \times r$$</div>
+                                </div>
+                                <div class="flip-card-back">
+                                    <h4 class="font-bold text-sm border-b border-white/30 pb-1 mb-2">Definition</h4>
+                                    <p class="text-sm leading-tight">The measure of the force that can cause an object to rotate about an axis. Depends on force magnitude and the distance from the pivot ($r$).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Eq 3: Link -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h4 class="font-bold text-sm text-pastel-text/70 uppercase tracking-wide mb-3">Linear / Angular Link</h4>
+                                    <div class="text-xl font-bold">$$a = \alpha r \quad \text{,} \quad v = \omega r$$</div>
+                                </div>
+                                <div class="flip-card-back">
+                                    <h4 class="font-bold text-sm border-b border-white/30 pb-1 mb-2">Definition</h4>
+                                    <p class="text-sm leading-tight">Connects the rotational kinematics of the pulley ($\alpha, \omega$) directly to the linear kinematics ($a, v$) of the falling mass via the radius.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Eq 4: Kinetic Energy -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h4 class="font-bold text-sm text-pastel-text/70 uppercase tracking-wide mb-3">Rotational K.E.</h4>
+                                    <div class="text-2xl font-bold">$$E_{K\text{rot}} = \frac{1}{2}I\omega^2$$</div>
+                                </div>
+                                <div class="flip-card-back">
+                                    <h4 class="font-bold text-sm border-b border-white/30 pb-1 mb-2">Definition</h4>
+                                    <p class="text-sm leading-tight">The kinetic energy possessed by a body solely due to its rotation. A larger $I$ requires more energy to reach the same angular velocity.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
+                        <div class="bg-white/50 p-6 rounded-xl border border-pastel-accent/30 shadow-sm">
+                            <h3 class="text-xl font-semibold mb-3">Moments of Inertia ($I$)</h3>
+                            <p class="mb-4 text-pastel-text/80">The resistance to rotational acceleration depends on the mass distribution (shape):</p>
+                            <ul class="space-y-3 text-lg font-mono bg-white p-4 rounded-lg border border-pastel-muted">
+                                <li><strong>Solid Disc:</strong> \( I = \frac{1}{2}MR^2 \)</li>
+                                <li><strong>Solid Sphere:</strong> \( I = \frac{2}{5}MR^2 \)</li>
+                                <li><strong>Thin Hoop:</strong> \( I = MR^2 \)</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">The Physics of the Falling Mass</h3>
+                            <p class="text-lg mb-2">Applying Newton's Second Law to the falling mass (\(m\)):</p>
+                            <div class="bg-white p-3 rounded-lg border border-pastel-muted mb-4 text-center text-xl shadow-inner font-bold text-pastel-primary">
+                                $$mg - T = ma$$
+                            </div>
+                            <p class="text-lg mb-2">Applying it to the rotating pulley (\(M\)) with friction (\(\tau_f\)):</p>
+                            <div class="bg-white p-3 rounded-lg border border-pastel-muted text-center text-xl shadow-inner font-bold text-pastel-primary">
+                                $$T R - \tau_f = I\alpha$$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Next/Back Navigation -->
+                <div class="flex justify-end pt-4">
+                    <button onclick="switchTab('lab')" class="bg-pastel-primary text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-orange-600 transition shadow-md flex items-center gap-2">
+                        Next: To The Lab
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= TAB 2: LAB SIMULATION ================= -->
+            <section id="content-lab" class="hidden h-full flex flex-col gap-6 animate-fade-in">
+                
+                <div class="flex flex-col lg:flex-row gap-6">
+                    
+                    <!-- Left Panel: Controls -->
+                    <div class="w-full lg:w-1/3 bg-pastel-card p-6 rounded-2xl shadow-sm flex flex-col gap-5">
+                        <h2 class="text-2xl font-bold text-pastel-primary">Control Panel</h2>
+                        
+                        <div class="p-3 bg-white/60 rounded-lg text-sm text-center font-semibold text-pastel-primary border border-pastel-accent/30">
+                            Drag & Drop weights onto the hanger in the simulation area!
+                        </div>
+
+                        <!-- Variables -->
+                        <div class="space-y-4">
+                            <!-- Shape -->
+                            <div>
+                                <label class="block font-semibold mb-1">Pulley Shape</label>
+                                <select id="ctrl-shape" class="w-full p-2 rounded-lg border border-pastel-accent/50 bg-white focus:outline-none">
+                                    <option value="disc">Solid Disc (I = ½MR²)</option>
+                                    <option value="hoop">Thin Hoop (I = MR²)</option>
+                                    <option value="sphere">Solid Sphere (I = ⅖MR²)</option>
+                                </select>
+                            </div>
+
+                            <!-- Pulley Mass M -->
+                            <div>
+                                <div class="flex justify-between font-semibold mb-1">
+                                    <label>Pulley Mass (M)</label>
+                                    <span id="val-M">5.0 kg</span>
+                                </div>
+                                <input type="range" id="ctrl-M" min="1" max="20" step="0.5" value="5" class="w-full accent-pastel-primary">
+                            </div>
+
+                            <!-- Pulley Radius R -->
+                            <div>
+                                <div class="flex justify-between font-semibold mb-1">
+                                    <label>Pulley Radius (R)</label>
+                                    <span id="val-R">0.30 m</span>
+                                </div>
+                                <input type="range" id="ctrl-R" min="0.1" max="1.0" step="0.05" value="0.3" class="w-full accent-pastel-primary">
+                            </div>
+
+                            <!-- Toggles (Friction & Vectors) -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between bg-white/50 p-3 rounded-lg border border-pastel-accent/30">
+                                    <label class="font-semibold">Axle Friction</label>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="ctrl-friction" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-pastel-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pastel-primary"></div>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between bg-white/50 p-3 rounded-lg border border-pastel-accent/30">
+                                    <label class="font-semibold text-pastel-text">Show Force Vectors</label>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="ctrl-vectors" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-pastel-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Live Telemetry -->
+                            <div class="mt-4 p-4 bg-white rounded-xl shadow-inner border border-pastel-accent/20 space-y-2">
+                                <h3 class="font-bold border-b border-pastel-muted pb-1">Live Telemetry</h3>
+                                <div class="flex justify-between text-sm"><span>Hanging Mass (m):</span> <span id="live-m" class="font-mono font-bold text-pastel-primary">0.00 kg</span></div>
+                                <div class="flex justify-between text-sm"><span>Moment of Inertia (I):</span> <span id="live-I" class="font-mono">0.00 kg·m²</span></div>
+                                <div class="flex justify-between text-sm"><span>Tension (T):</span> <span id="live-T" class="font-mono">0.00 N</span></div>
+                                <div class="flex justify-between text-sm"><span>Linear Accel (a):</span> <span id="live-a" class="font-mono">0.00 m/s²</span></div>
+                                <div class="flex justify-between text-sm"><span>Ang. Accel (α):</span> <span id="live-alpha" class="font-mono font-bold text-pastel-primary">0.00 rad/s²</span></div>
+                            </div>
+
+                            <!-- Dynamic Math Box -->
+                            <div class="p-4 bg-[#264653] text-white rounded-xl shadow-inner text-sm font-mono space-y-2 relative overflow-hidden">
+                                <div class="absolute top-0 right-0 bg-pastel-accent text-[10px] px-2 py-1 rounded-bl-lg font-bold">LIVE CALCULATION</div>
+                                <h3 class="font-bold text-pastel-card border-b border-white/20 pb-1 mb-2">"Show the Math"</h3>
+                                <div id="math-eq1">mg - T = ma</div>
+                                <div id="math-eq1-sub" class="text-pastel-muted text-xs">0 - 0 = 0</div>
+                                <div class="border-t border-white/20 my-1"></div>
+                                <div id="math-eq2">TR - τ_f = Iα</div>
+                                <div id="math-eq2-sub" class="text-pastel-muted text-xs">0 - 0 = 0</div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right Panel: Canvas & Graphs -->
+                    <div class="w-full lg:w-2/3 flex flex-col gap-6">
+                        
+                        <!-- Simulation Canvas -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-pastel-muted relative overflow-hidden" style="height: 400px;">
+                            <canvas id="sim-canvas" class="w-full h-full cursor-crosshair"></canvas>
+                            <div id="sim-status" class="absolute top-4 left-4 bg-black/70 text-white px-3 py-1 rounded-full text-sm font-mono z-10">Status: Ready</div>
+                        </div>
+
+                        <!-- Sim Play/Pause Controls -->
+                        <div class="flex gap-4">
+                            <button id="btn-play" class="flex-1 bg-pastel-success text-white py-3 rounded-xl font-bold text-lg hover:bg-teal-700 transition shadow-md">Play Simulation</button>
+                            <button id="btn-pause" class="flex-1 bg-pastel-accent text-white py-3 rounded-xl font-bold text-lg hover:bg-orange-500 transition shadow-md hidden">Pause Simulation</button>
+                        </div>
+
+                        <!-- Graphs Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-2 rounded-xl border border-pastel-muted shadow-sm">
+                                <canvas id="chart-omega" height="180"></canvas>
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-pastel-muted shadow-sm">
+                                <canvas id="chart-theta" height="180"></canvas>
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-pastel-muted shadow-sm">
+                                <canvas id="chart-accel" height="180"></canvas>
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-pastel-muted shadow-sm">
+                                <canvas id="chart-energy" height="180"></canvas>
+                            </div>
+                            <!-- Live Energy Bar Chart (Spans full width) -->
+                            <div class="col-span-1 md:col-span-2 bg-white p-2 rounded-xl border border-pastel-muted shadow-sm">
+                                <canvas id="chart-energy-bar" height="160"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Footer Controls (Within Lab) -->
+                        <div class="flex gap-4">
+                            <button id="btn-reset" class="flex-[2] bg-pastel-text text-white py-3 rounded-xl font-bold text-lg hover:bg-slate-700 transition shadow-md">Reset Simulation & Clear Trace</button>
+                            <button onclick="exportCSV()" class="flex-[1] bg-pastel-card text-pastel-text py-3 rounded-xl font-bold text-lg border border-pastel-accent/50 hover:bg-white transition shadow-md flex items-center justify-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                                Export Data
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Next/Back Navigation -->
+                <div class="flex justify-between pt-4 mt-4 border-t border-pastel-muted">
+                    <button onclick="switchTab('theory')" class="bg-pastel-muted text-pastel-text px-8 py-3 rounded-xl font-bold text-lg hover:bg-gray-300 transition shadow-md flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" /></svg>
+                        Back: Theory
+                    </button>
+                    <button onclick="switchTab('assessment')" class="bg-pastel-primary text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-orange-600 transition shadow-md flex items-center gap-2">
+                        Next: Assessment
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= TAB 3: ASSESSMENT ================= -->
+            <section id="content-assessment" class="hidden max-w-4xl mx-auto animate-fade-in">
+                <div class="bg-pastel-card p-8 rounded-2xl shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-pastel-primary mb-2">Final Assessment</h2>
+                        <p class="text-lg">Test your understanding of Rigid Body Mechanics. These questions require careful calculation. Use your data booklet and scratch paper!</p>
+                    </div>
+                </div>
+
+                <form id="quiz-form" class="space-y-6">
+                    <div id="quiz-container">
+                        <!-- Questions injected by JS -->
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-pastel-accent/30 text-center">
+                        <button type="button" onclick="submitQuiz()" class="bg-pastel-primary text-white px-8 py-4 rounded-xl font-bold text-xl hover:bg-orange-600 transition shadow-lg w-full md:w-auto">Submit Assessment</button>
+                        <button type="button" onclick="resetQuiz(false)" class="mt-4 md:mt-0 md:ml-4 bg-pastel-muted text-pastel-text px-8 py-4 rounded-xl font-bold text-xl hover:bg-gray-300 transition shadow w-full md:w-auto">Clear Answers</button>
+                    </div>
+                </form>
+
+                <!-- Next/Back Navigation -->
+                <div class="flex justify-start pt-4 mt-8 border-t border-pastel-muted">
+                    <button onclick="switchTab('lab')" class="bg-pastel-muted text-pastel-text px-8 py-3 rounded-xl font-bold text-lg hover:bg-gray-300 transition shadow-md flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" /></svg>
+                        Back: To The Lab
+                    </button>
+                </div>
+
+                <!-- Report & Certificate Modal -->
+                <div id="report-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+                    <div class="bg-pastel-bg p-8 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative">
+                        <h2 class="text-4xl font-bold text-pastel-text mb-2 text-center">Diagnostic Report</h2>
+                        <p id="report-name-display" class="text-center text-pastel-primary font-bold text-xl mb-6"></p>
+                        
+                        <div id="report-score" class="text-5xl font-bold text-pastel-primary text-center mb-6"></div>
+                        <div id="report-summary" class="text-lg mb-6 p-6 rounded-xl bg-pastel-card border border-pastel-accent/50 shadow-inner"></div>
+                        
+                        <div id="report-details" class="space-y-4 mb-8"></div>
+                        
+                        <div class="flex flex-col md:flex-row justify-center gap-4 mt-8 border-t border-pastel-muted pt-6">
+                            <button id="btn-download-cert" class="bg-pastel-success text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-teal-700 transition shadow-lg flex items-center justify-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>
+                                Download Certificate
+                            </button>
+                            <button onclick="document.getElementById('report-modal').classList.add('hidden')" class="bg-pastel-text text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-gray-700 transition shadow">Close Report</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Global Footer (Always visible at the bottom) -->
+    <footer class="bg-pastel-text text-white py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="font-semibold tracking-wide">Ryan Rego | 2026 | Science & Mathematics Resources</p>
+            <p class="text-sm text-gray-400 mt-2">Interactive IBDP Physics HL Simulation App</p>
+        </div>
+    </footer>
+
+    <!-- Logic and Functionality -->
+    <script>
+        // ==========================================
+        // 0. USER DATA, REGISTRATION & RESET
+        // ==========================================
+        let studentDetails = { name: '', section: '', school: '', lastScore: 0, lastPercentage: 0 };
+
+        function startLab(e) {
+            e.preventDefault();
+            studentDetails.name = document.getElementById('reg-name').value;
+            studentDetails.section = document.getElementById('reg-section').value;
+            studentDetails.school = document.getElementById('reg-school').value;
+
+            // Update UI
+            document.getElementById('header-student-name').innerText = studentDetails.name;
+            document.getElementById('header-student-school').innerText = `${studentDetails.school} | ${studentDetails.section}`;
+            
+            // Transition
+            document.getElementById('landing-page').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            // Force MathJax to process now that main app is visible
+            if(window.MathJax) MathJax.typesetPromise();
+            
+            // Default to theory tab, init canvas sizing
+            switchTab('theory');
+            resizeCanvas();
+        }
+
+        function globalReset() {
+            if(confirm("Are you sure you want to start over? This will clear all data and assessment progress.")) {
+                // Clear Form and Details
+                document.getElementById('registration-form').reset();
+                studentDetails = { name: '', section: '', school: '', lastScore: 0, lastPercentage: 0 };
+                
+                // Toggle Views
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('landing-page').classList.remove('hidden');
+                
+                // Reset internal state
+                document.getElementById('btn-reset').click(); // Reset physics simulation
+                resetQuiz(true); // Reset quiz quietly
+            }
+        }
+
+        // ==========================================
+        // 1. TAB NAVIGATION LOGIC
+        // ==========================================
+        function switchTab(tabId) {
+            // Hide all content
+            document.getElementById('content-theory').classList.add('hidden');
+            document.getElementById('content-lab').classList.add('hidden');
+            document.getElementById('content-assessment').classList.add('hidden');
+            
+            // Remove active classes
+            document.getElementById('tab-theory').classList.remove('active');
+            document.getElementById('tab-lab').classList.remove('active');
+            document.getElementById('tab-assessment').classList.remove('active');
+            
+            // Show selected content and activate tab
+            document.getElementById('content-' + tabId).classList.remove('hidden');
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            // Resize canvas if lab is opened
+            if(tabId === 'lab') {
+                resizeCanvas();
+            }
+        }
+
+        // ==========================================
+        // 2. PHYSICS SIMULATION & CANVAS ENGINE
+        // ==========================================
+        const canvas = document.getElementById('sim-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Constants
+        const G = 9.81;
+        const FRICTION_TORQUE = 1.5; // N.m
+        
+        // Simulation State
+        let sim = {
+            isRunning: false,
+            time: 0,
+            dt: 0.016, // ~60fps
+            M: 5.0,     
+            R_val: 0.3, 
+            shape: 'disc', 
+            frictionOn: false,
+            showVectors: false,
+            m: 0.0,     
+            theta: 0,
+            omega: 0,
+            alpha: 0,
+            y: 0,       
+            v: 0,
+            a: 0,
+            tension: 0,
+            Ek_lin: 0,
+            Ek_rot: 0,
+            E_therm: 0
+        };
+
+        let chartInstances = {};
+        let currentTraceIndex = 0;
+
+        const visuals = {
+            pxPerMeter: 100,
+            pulleyX: 0,
+            pulleyY: 60,
+            hangerW: 30,
+            hangerBaseH: 40,
+            groundY: 0
+        };
+
+        let weights = [];
+        const weightTypes = [
+            { mass: 0.05, label: '50g', color: '#e9c46a', w: 20, h: 10 },
+            { mass: 0.1, label: '100g', color: '#f4a261', w: 25, h: 15 },
+            { mass: 0.5, label: '500g', color: '#e76f51', w: 30, h: 20 },
+            { mass: 1.0, label: '1kg', color: '#264653', w: 35, h: 25 }
+        ];
+
+        let draggingWeight = null;
+        let dragOffsetX = 0, dragOffsetY = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            visuals.pulleyX = canvas.width / 2;
+            visuals.groundY = canvas.height - 20;
+            if(weights.length === 0) initWeights(); // only init if not already done
+            drawFrame();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initWeights() {
+            weights = [];
+            let startY = 50;
+            weightTypes.forEach((wt, i) => {
+                for(let j=0; j<3; j++) {
+                    weights.push({
+                        ...wt,
+                        x: 30 + i*45,
+                        y: startY + j*35,
+                        origX: 30 + i*45,
+                        origY: startY + j*35,
+                        isAttached: false
+                    });
+                }
+            });
+        }
+
+        function calculateKinematics() {
+            let c = (sim.shape === 'disc') ? 0.5 : (sim.shape === 'hoop' ? 1.0 : 0.4);
+            let I = c * sim.M * (sim.R_val * sim.R_val);
+
+            let drivingTorque = sim.m * G * sim.R_val;
+            let netTorque = drivingTorque;
+            
+            if(sim.frictionOn) {
+                if(drivingTorque > FRICTION_TORQUE) netTorque = drivingTorque - FRICTION_TORQUE;
+                else netTorque = 0;
+            }
+
+            if(netTorque > 0 && sim.m > 0) {
+                let frictionTerm = sim.frictionOn ? FRICTION_TORQUE / sim.R_val : 0;
+                sim.a = (sim.m * G - frictionTerm) / (sim.m + (I / (sim.R_val * sim.R_val)));
+                sim.alpha = sim.a / sim.R_val;
+                sim.tension = sim.m * (G - sim.a); // T = mg - ma
+            } else {
+                sim.a = 0;
+                sim.alpha = 0;
+                sim.tension = sim.m * G; // Equilibrium
+            }
+
+            // Update UI telemetry
+            document.getElementById('live-I').innerText = I.toFixed(3) + ' kg·m²';
+            document.getElementById('live-alpha').innerText = sim.alpha.toFixed(2) + ' rad/s²';
+            document.getElementById('live-a').innerText = sim.a.toFixed(2) + ' m/s²';
+            document.getElementById('live-T').innerText = sim.tension.toFixed(2) + ' N';
+
+            updateDynamicMathBox(I);
+        }
+
+        function updateDynamicMathBox(I) {
+            let eq1Str = `(${sim.m.toFixed(2)})(9.81) - ${sim.tension.toFixed(2)} = (${sim.m.toFixed(2)})(${sim.a.toFixed(2)})`;
+            let fTau = sim.frictionOn ? FRICTION_TORQUE : 0;
+            let eq2Str = `(${sim.tension.toFixed(2)})(${sim.R_val.toFixed(2)}) - ${fTau.toFixed(1)} = (${I.toFixed(2)})(${sim.alpha.toFixed(2)})`;
+            
+            document.getElementById('math-eq1-sub').innerText = eq1Str;
+            document.getElementById('math-eq2-sub').innerText = eq2Str;
+        }
+
+        function updatePhysics() {
+            if(!sim.isRunning) return;
+
+            let currentHangerY = visuals.pulleyY + (sim.R_val * visuals.pxPerMeter) + (sim.y * visuals.pxPerMeter) + visuals.hangerBaseH;
+            if (currentHangerY >= visuals.groundY) {
+                sim.isRunning = false;
+                document.getElementById('sim-status').innerText = "Status: Ground Reached";
+                return;
+            }
+
+            sim.time += sim.dt;
+            sim.omega += sim.alpha * sim.dt;
+            sim.v += sim.a * sim.dt;
+            sim.theta += sim.omega * sim.dt;
+            sim.y += sim.v * sim.dt;
+
+            // Energy Calculations
+            let c = (sim.shape === 'disc') ? 0.5 : (sim.shape === 'hoop' ? 1.0 : 0.4);
+            let I = c * sim.M * sim.R_val * sim.R_val;
+            
+            sim.Ek_lin = 0.5 * sim.m * sim.v * sim.v;
+            sim.Ek_rot = 0.5 * I * sim.omega * sim.omega;
+            sim.E_therm = sim.frictionOn ? (FRICTION_TORQUE * sim.theta) : 0;
+
+            updateChartsRealTime();
+        }
+
+        // --- Utility to draw arrows for Vectors ---
+        function drawArrow(ctx, fromX, fromY, toX, toY, color, label) {
+            let headlen = 10; 
+            let dx = toX - fromX;
+            let dy = toY - fromY;
+            let angle = Math.atan2(dy, dx);
+            
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = color;
+            ctx.font = "bold 14px Arial";
+            ctx.fillText(label, toX + 5, toY + (dy>0? 10: -5));
+        }
+
+        function drawFrame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Background
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(0, visuals.groundY, canvas.width, canvas.height - visuals.groundY);
+            
+            // Rack Area
+            ctx.fillStyle = 'rgba(231, 111, 81, 0.05)';
+            ctx.fillRect(10, 10, 200, canvas.height-30);
+            ctx.fillStyle = '#E76F51';
+            ctx.font = '12px Inter';
+            ctx.fillText("Weight Rack", 20, 30);
+
+            let pxR = sim.R_val * visuals.pxPerMeter;
+            let stringX = visuals.pulleyX + pxR;
+            let hangerY = visuals.pulleyY + (sim.y * visuals.pxPerMeter); 
+
+            // Vectors logic below mass
+            let totalMassAttached = sim.m;
+            let massCenterX = stringX;
+            let massCenterY = hangerY + visuals.hangerBaseH / 2;
+
+            // --- Draw Pulley ---
+            ctx.save();
+            ctx.translate(visuals.pulleyX, visuals.pulleyY);
+            
+            // Stand
+            ctx.fillStyle = '#264653';
+            ctx.fillRect(-5, -visuals.pulleyY, 10, visuals.pulleyY);
+
+            ctx.rotate(sim.theta);
+
+            // Shape
+            ctx.beginPath();
+            ctx.arc(0, 0, pxR, 0, Math.PI * 2);
+            if(sim.shape === 'disc') {
+                ctx.fillStyle = '#D4C5B9'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+            } else if (sim.shape === 'hoop') {
+                ctx.lineWidth = 6; ctx.strokeStyle = '#264653'; ctx.stroke();
+            } else if (sim.shape === 'sphere') {
+                let grad = ctx.createRadialGradient(-pxR/3, -pxR/3, pxR/10, 0, 0, pxR);
+                grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#D4C5B9');
+                ctx.fillStyle = grad; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+            }
+
+            // Reference line
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, pxR);
+            ctx.strokeStyle = '#E76F51'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.restore();
+
+            // --- Draw String & Hanger ---
+            ctx.beginPath(); ctx.moveTo(stringX, visuals.pulleyY); ctx.lineTo(stringX, hangerY);
+            ctx.strokeStyle = '#666'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#888';
+            ctx.fillRect(stringX - visuals.hangerW/2, hangerY, visuals.hangerW, visuals.hangerBaseH);
+
+            // --- Draw Weights ---
+            let attachedCount = 0;
+            weights.forEach(wt => {
+                ctx.fillStyle = wt.color;
+                if(wt.isAttached) {
+                    let stackY = hangerY + visuals.hangerBaseH - 5 - (attachedCount * 12);
+                    ctx.fillRect(stringX - wt.w/2, stackY - wt.h, wt.w, wt.h);
+                    attachedCount++;
+                } else {
+                    ctx.fillRect(wt.x - wt.w/2, wt.y - wt.h/2, wt.w, wt.h);
+                    ctx.fillStyle = '#fff'; ctx.font = '9px Arial'; ctx.textAlign = 'center';
+                    ctx.fillText(wt.label, wt.x, wt.y + 3);
+                }
+            });
+
+            // --- DRAW VECTORS IF ENABLED ---
+            if(sim.showVectors && sim.m > 0) {
+                // Weight vector (mg) - Scale visually
+                let mgLength = Math.min(sim.m * 20, 100) + 20; 
+                drawArrow(ctx, massCenterX, massCenterY, massCenterX, massCenterY + mgLength, '#e63946', 'mg');
+
+                // Tension from mass up
+                let tLength = Math.min(sim.tension * 2, 80) + 20;
+                drawArrow(ctx, massCenterX, hangerY, massCenterX, hangerY - tLength, '#1d3557', 'T');
+
+                // Tension from pulley down
+                drawArrow(ctx, stringX, visuals.pulleyY, stringX, visuals.pulleyY + tLength, '#1d3557', 'T');
+
+                // Acceleration Arrow (if moving)
+                if(sim.a > 0.01) {
+                    drawArrow(ctx, massCenterX + 35, massCenterY, massCenterX + 35, massCenterY + 40, '#2a9d8f', 'a');
+                }
+            }
+
+            if(sim.isRunning) updatePhysics();
+            requestAnimationFrame(drawFrame);
+        }
+
+        // --- Drag & Drop ---
+        function getMousePos(evt) {
+            let rect = canvas.getBoundingClientRect();
+            let cX = evt.clientX || (evt.touches && evt.touches[0].clientX);
+            let cY = evt.clientY || (evt.touches && evt.touches[0].clientY);
+            return { x: cX - rect.left, y: cY - rect.top };
+        }
+
+        function handleDragStart(evt) {
+            if(sim.isRunning) return;
+            let pos = getMousePos(evt);
+            
+            for(let i = weights.length - 1; i >= 0; i--) {
+                let wt = weights[i];
+                if(wt.isAttached) {
+                    let sX = visuals.pulleyX + (sim.R_val * visuals.pxPerMeter);
+                    let hY = visuals.pulleyY + (sim.y * visuals.pxPerMeter) + visuals.hangerBaseH;
+                    if(pos.x > sX - 20 && pos.x < sX + 20 && pos.y > hY - 60 && pos.y < hY + 10) {
+                        wt.isAttached = false; draggingWeight = wt; sim.m -= wt.mass;
+                        updateHangerMassUI(); break;
+                    }
+                } else {
+                    if(pos.x > wt.x - wt.w/2 && pos.x < wt.x + wt.w/2 && pos.y > wt.y - wt.h/2 && pos.y < wt.y + wt.h/2) {
+                        draggingWeight = wt; dragOffsetX = pos.x - wt.x; dragOffsetY = pos.y - wt.y; break;
+                    }
+                }
+            }
+        }
+
+        function handleDragMove(evt) {
+            if(!draggingWeight) return;
+            evt.preventDefault();
+            let pos = getMousePos(evt);
+            draggingWeight.x = pos.x - dragOffsetX;
+            draggingWeight.y = pos.y - dragOffsetY;
+        }
+
+        function handleDragEnd(evt) {
+            if(!draggingWeight) return;
+            let sX = visuals.pulleyX + (sim.R_val * visuals.pxPerMeter);
+            let hY = visuals.pulleyY + (sim.y * visuals.pxPerMeter);
+            
+            if(Math.abs(draggingWeight.x - sX) < 40 && Math.abs(draggingWeight.y - hY) < 100) {
+                draggingWeight.isAttached = true; sim.m += draggingWeight.mass;
+            } else {
+                draggingWeight.isAttached = false; draggingWeight.x = draggingWeight.origX; draggingWeight.y = draggingWeight.origY;
+            }
+            updateHangerMassUI(); draggingWeight = null;
+        }
+
+        canvas.addEventListener('mousedown', handleDragStart);
+        canvas.addEventListener('mousemove', handleDragMove);
+        window.addEventListener('mouseup', handleDragEnd);
+        canvas.addEventListener('touchstart', handleDragStart, {passive: false});
+        canvas.addEventListener('touchmove', handleDragMove, {passive: false});
+        window.addEventListener('touchend', handleDragEnd);
+
+        function updateHangerMassUI() {
+            sim.m = Math.round(sim.m * 100) / 100;
+            document.getElementById('live-m').innerText = sim.m.toFixed(2) + ' kg';
+            calculateKinematics();
+        }
+
+        // --- Controls ---
+        document.getElementById('ctrl-M').addEventListener('input', (e) => {
+            if(sim.isRunning) return; sim.M = parseFloat(e.target.value);
+            document.getElementById('val-M').innerText = sim.M.toFixed(1) + ' kg'; calculateKinematics();
+        });
+        document.getElementById('ctrl-R').addEventListener('input', (e) => {
+            if(sim.isRunning) return; sim.R_val = parseFloat(e.target.value);
+            document.getElementById('val-R').innerText = sim.R_val.toFixed(2) + ' m'; calculateKinematics();
+        });
+        document.getElementById('ctrl-shape').addEventListener('change', (e) => {
+            if(sim.isRunning) return; sim.shape = e.target.value; calculateKinematics();
+        });
+        document.getElementById('ctrl-friction').addEventListener('change', (e) => {
+            if(sim.isRunning) return; sim.frictionOn = e.target.checked; calculateKinematics();
+        });
+        document.getElementById('ctrl-vectors').addEventListener('change', (e) => {
+            sim.showVectors = e.target.checked;
+        });
+
+        // --- Play/Pause/Reset ---
+        document.getElementById('btn-play').addEventListener('click', () => {
+            if(sim.m <= 0) { alert("Please add weight to the hanger first!"); return; }
+            if(sim.time === 0) prepareNewTrace(); 
+            calculateKinematics(); 
+            if(sim.alpha === 0 && sim.frictionOn) { document.getElementById('sim-status').innerText = "Status: Friction > Torque"; return; }
+            sim.isRunning = true;
+            document.getElementById('sim-status').innerText = "Status: Running";
+            document.getElementById('btn-play').classList.add('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            lockControls(true);
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            sim.isRunning = false; document.getElementById('sim-status').innerText = "Status: Paused";
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-play').classList.remove('hidden');
+            document.getElementById('btn-play').innerText = "Resume";
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            sim.isRunning = false; sim.time = 0; sim.theta = 0; sim.omega = 0; sim.y = 0; sim.v = 0; sim.a = 0; sim.Ek_lin = 0; sim.Ek_rot = 0; sim.E_therm = 0;
+            document.getElementById('sim-status').innerText = "Status: Ready";
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-play').classList.remove('hidden'); document.getElementById('btn-play').innerText = "Play";
+            lockControls(false); calculateKinematics();
+            fadeCurrentTrace();
+            
+            // Reset Energy Bar
+            chartInstances.energyBar.data.datasets[0].data = [0, 0, 0];
+            chartInstances.energyBar.update();
+        });
+
+        function lockControls(lock) {
+            ['ctrl-M', 'ctrl-R', 'ctrl-shape', 'ctrl-friction'].forEach(id => document.getElementById(id).disabled = lock);
+        }
+
+        // ==========================================
+        // 3. CHARTING ENGINE (Chart.js)
+        // ==========================================
+        const chartConfig = {
+            type: 'scatter',
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { type: 'linear', title: { display: true, text: 'Time (s)' }, min: 0, suggestedMax: 5 }, y: { title: { display: true } } }
+            }
+        };
+
+        function initCharts() {
+            chartInstances.omega = new Chart(document.getElementById('chart-omega').getContext('2d'), JSON.parse(JSON.stringify(chartConfig)));
+            chartInstances.omega.options.scales.y.title.text = 'ω (rad/s)'; chartInstances.omega.options.plugins.title = { display: true, text: 'Angular Velocity' }; chartInstances.omega.update();
+
+            chartInstances.theta = new Chart(document.getElementById('chart-theta').getContext('2d'), JSON.parse(JSON.stringify(chartConfig)));
+            chartInstances.theta.options.scales.y.title.text = 'θ (rad)'; chartInstances.theta.options.plugins.title = { display: true, text: 'Angular Displacement' }; chartInstances.theta.update();
+
+            chartInstances.accel = new Chart(document.getElementById('chart-accel').getContext('2d'), JSON.parse(JSON.stringify(chartConfig)));
+            chartInstances.accel.options.scales.y.title.text = 'a (m/s²)'; chartInstances.accel.options.plugins.title = { display: true, text: 'Linear Acceleration' }; chartInstances.accel.update();
+
+            chartInstances.energy = new Chart(document.getElementById('chart-energy').getContext('2d'), JSON.parse(JSON.stringify(chartConfig)));
+            chartInstances.energy.options.scales.y.title.text = 'Ek (J)'; chartInstances.energy.options.plugins.title = { display: true, text: 'Rotational Kinetic Energy vs Time' }; chartInstances.energy.update();
+
+            // 5th Chart: Live Energy Bar
+            chartInstances.energyBar = new Chart(document.getElementById('chart-energy-bar').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Linear KE (Mass)', 'Rotational KE (Pulley)', 'Thermal (Friction)'],
+                    datasets: [{
+                        label: 'Energy (Joules)',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#2A9D8F', '#E76F51', '#264653']
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    plugins: { legend: { display: false }, title: { display: true, text: 'Live Energy Distribution (Joules)' } },
+                    scales: { y: { beginAtZero: true, suggestedMax: 10 } }
+                }
+            });
+        }
+
+        function prepareNewTrace() {
+            let activeColor = '#E76F51';
+            let newDataset = { label: `Run ${currentTraceIndex + 1}`, data: [], borderColor: activeColor, backgroundColor: activeColor, showLine: true, borderWidth: 2, pointRadius: 0 };
+            ['omega', 'theta', 'accel', 'energy'].forEach(key => { chartInstances[key].data.datasets.push(JSON.parse(JSON.stringify(newDataset))); });
+        }
+
+        function updateChartsRealTime() {
+            if (Math.floor(sim.time * 60) % 5 !== 0) return; 
+
+            let t = sim.time; let dsIdx = chartInstances.omega.data.datasets.length - 1;
+            
+            if(dsIdx >= 0) {
+                chartInstances.omega.data.datasets[dsIdx].data.push({x: t, y: sim.omega});
+                chartInstances.theta.data.datasets[dsIdx].data.push({x: t, y: sim.theta});
+                chartInstances.accel.data.datasets[dsIdx].data.push({x: t, y: sim.a});
+                chartInstances.energy.data.datasets[dsIdx].data.push({x: t, y: sim.Ek_rot}); // Kept as Ek rot for trace
+
+                if(t > chartInstances.omega.options.scales.x.max) {
+                    let newMax = Math.ceil(t + 2);
+                    ['omega', 'theta', 'accel', 'energy'].forEach(k => chartInstances[k].options.scales.x.max = newMax);
+                }
+                ['omega', 'theta', 'accel', 'energy'].forEach(k => chartInstances[k].update('none'));
+            }
+
+            // Update Bar Chart
+            chartInstances.energyBar.data.datasets[0].data = [sim.Ek_lin, sim.Ek_rot, sim.E_therm];
+            // dynamic scale
+            let maxE = Math.max(sim.Ek_lin, sim.Ek_rot, sim.E_therm, 10);
+            chartInstances.energyBar.options.scales.y.suggestedMax = Math.ceil(maxE / 10) * 10;
+            chartInstances.energyBar.update('none');
+        }
+
+        function fadeCurrentTrace() {
+            let dsIdx = chartInstances.omega.data.datasets.length - 1;
+            if (dsIdx >= 0) {
+                let fadeColor = 'rgba(212, 197, 185, 0.6)';
+                ['omega', 'theta', 'accel', 'energy'].forEach(key => {
+                    chartInstances[key].data.datasets[dsIdx].borderColor = fadeColor;
+                    chartInstances[key].data.datasets[dsIdx].backgroundColor = fadeColor;
+                    chartInstances[key].update();
+                });
+                currentTraceIndex++;
+            }
+        }
+
+        // --- Data Export (CSV) ---
+        function exportCSV() {
+            let activeIdx = chartInstances.omega.data.datasets.length - 1;
+            if (activeIdx < 0 || chartInstances.omega.data.datasets[activeIdx].data.length === 0) {
+                alert("No data to export. Please run a simulation first."); return;
+            }
+            
+            let dataLen = chartInstances.omega.data.datasets[activeIdx].data.length;
+            let csv = "Time(s),Angular_Disp(rad),Angular_Vel(rad/s),Linear_Accel(m/s^2),Rotational_KE(J)\n";
+            
+            let oData = chartInstances.omega.data.datasets[activeIdx].data;
+            let tData = chartInstances.theta.data.datasets[activeIdx].data;
+            let aData = chartInstances.accel.data.datasets[activeIdx].data;
+            let eData = chartInstances.energy.data.datasets[activeIdx].data;
+
+            for(let i=0; i<dataLen; i++) {
+                csv += `${oData[i].x.toFixed(3)},${tData[i].y.toFixed(3)},${oData[i].y.toFixed(3)},${aData[i].y.toFixed(3)},${eData[i].y.toFixed(3)}\n`;
+            }
+
+            let link = document.createElement("a");
+            link.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURIComponent(csv));
+            link.setAttribute("download", `RigidBodyLab_Data_${studentDetails.name.replace(/\s+/g,'_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // ==========================================
+        // 4. ASSESSMENT & CONFETTI & CERTIFICATE
+        // ==========================================
+        const questions = [
+            { q: "A solid cylinder (mass $M$, radius $R$) and a solid sphere (mass $M$, radius $R$) are released from rest on an identical incline. Which object reaches the bottom first?", options: ["The solid cylinder", "The solid sphere", "Both reach at the same time", "Depends on the exact mass $M$"], correct: 1, hint: "Compare their Moments of Inertia. A larger $I$ means more energy goes into rotation. $I_{sphere} = \\frac{2}{5}MR^2$, $I_{cyl} = \\frac{1}{2}MR^2$." },
+            { q: "What is the Moment of Inertia of a thin hoop of mass $2.0\\text{ kg}$ and radius $0.50\\text{ m}$ rotating about its central axis?", options: ["$0.25\\text{ kg m}^2$", "$0.50\\text{ kg m}^2$", "$1.00\\text{ kg m}^2$", "$2.00\\text{ kg m}^2$"], correct: 1, hint: "For a hoop, all mass is at distance $R$. Use $I = MR^2$." },
+            { q: "A constant net torque of $10\\text{ Nm}$ acts on a wheel with a moment of inertia of $2.0\\text{ kg m}^2$. What is the angular acceleration?", options: ["$5.0\\text{ rad/s}^2$", "$0.2\\text{ rad/s}^2$", "$20\\text{ rad/s}^2$", "$10\\text{ rad/s}^2$"], correct: 0, hint: "Use Newton's Second Law for rotation: $\\tau = I\\alpha$." },
+            { q: "If the angular velocity of a rigid body doubles, what happens to its rotational kinetic energy?", options: ["It doubles", "It halves", "It quadruples", "It increases by a factor of $\\sqrt{2}$"], correct: 2, hint: "Look at the rotational kinetic energy equation: $E_k = \\frac{1}{2}I\\omega^2$." },
+            { q: "In the lab simulation, if you replace the solid disc with a thin hoop of the same mass and radius, what happens to the acceleration of the falling mass?", options: ["Increases", "Decreases", "Stays the same", "Becomes zero"], correct: 1, hint: "A hoop has a larger moment of inertia ($MR^2$) than a disc ($\\frac{1}{2}MR^2$). A larger $I$ means more resistance." },
+            { q: "A string is wrapped around a solid disc ($M=4\\text{ kg}$, $R=0.2\\text{ m}$). A constant force of $10\\text{ N}$ is pulled on the string. Assuming no friction, what is the angular acceleration?", options: ["$12.5\\text{ rad/s}^2$", "$25\\text{ rad/s}^2$", "$50\\text{ rad/s}^2$", "$100\\text{ rad/s}^2$"], correct: 1, hint: "1. Find Torque: $\\tau = 10 \\times 0.2 = 2\\text{ Nm}$. 2. Find $I$: $I = 0.5 \\times 4 \\times 0.2^2 = 0.08$. 3. $\\alpha = \\tau / I$." },
+            { q: "A uniform rod of length $L$ and mass $M$ is pivoted at its center. Its moment of inertia is $\\frac{1}{12}ML^2$. If it is pivoted at one end instead, what is its moment of inertia?", options: ["$\\frac{1}{12}ML^2$", "$\\frac{1}{6}ML^2$", "$\\frac{1}{4}ML^2$", "$\\frac{1}{3}ML^2$"], correct: 3, hint: "Use the Parallel Axis Theorem: $I = I_{cm} + Md^2$. Here $d = L/2$." },
+            { q: "Angular momentum $L$ is conserved when:", options: ["Net force is zero", "Net torque is zero", "Angular acceleration is constant", "Moment of inertia is constant"], correct: 1, hint: "Similar to linear momentum, angular momentum is conserved when external net torque is zero." },
+            { q: "An ice skater spinning with arms outstretched brings her arms close to her body. What happens to her angular velocity?", options: ["Increases", "Decreases", "Remains constant", "Cannot be determined"], correct: 0, hint: "By bringing arms in, she reduces her Moment of Inertia ($I$). Since $L = I\\omega$ is conserved, $\\omega$ must increase." },
+            { q: "A solid sphere and a hollow sphere of the same mass and radius are rolling at the same linear velocity. Which has more total kinetic energy?", options: ["Solid sphere", "Hollow sphere", "They have the same", "Depends on the radius"], correct: 1, hint: "Total KE = Linear + Rotational. Hollow sphere has larger $I$ ($\\frac{2}{3}MR^2 > \\frac{2}{5}MR^2$), so it has more Rotational KE." },
+            { q: "The work done by a torque $\\tau$ rotating a body through an angle $\\theta$ is given by:", options: ["$W = \\tau / \\theta$", "$W = \\tau \\theta$", "$W = \\frac{1}{2}\\tau \\theta^2$", "$W = \\tau \\omega$"], correct: 1, hint: "Analogous to linear work $W = Fd$, rotational work is $W = \\tau \\theta$." },
+            { q: "In the simulation, a falling mass $m=1\\text{ kg}$ is attached to a disc $M=2\\text{ kg}$, $R=0.5\\text{ m}$. What is the linear acceleration $a$? (Let $g=10\\text{ m/s}^2$ for simplicity, no friction)", options: ["$10\\text{ m/s}^2$", "$5\\text{ m/s}^2$", "$3.33\\text{ m/s}^2$", "$2.5\\text{ m/s}^2$"], correct: 1, hint: "Formula: $a = \\frac{mg}{m + I/R^2}$. For a disc, $I/R^2 = \\frac{1}{2}M$. So $a = \\frac{10}{1 + 1} = 5\\text{ m/s}^2$." },
+            { q: "What is the SI unit for Moment of Inertia?", options: ["$\\text{kg m/s}$", "$\\text{kg m}^2$", "$\\text{N m}$", "$\\text{J s}$"], correct: 1, hint: "Look at the formula $I = \\Sigma mr^2$." },
+            { q: "A rotating object has kinetic energy $100\\text{ J}$ and angular velocity $10\\text{ rad/s}$. What is its moment of inertia?", options: ["$1.0\\text{ kg m}^2$", "$2.0\\text{ kg m}^2$", "$10\\text{ kg m}^2$", "$20\\text{ kg m}^2$"], correct: 1, hint: "Use $E_k = \\frac{1}{2}I\\omega^2 \\implies 100 = 0.5 \\times I \\times 100$." },
+            { q: "Which force pair provides a pure torque (a couple)?", options: ["Two equal forces in the same direction", "Two equal and opposite forces along the same line", "Two equal and opposite forces separated by a distance", "A single force applied at the center of mass"], correct: 2, hint: "A 'couple' consists of two parallel forces that are equal, opposite, and do not share a line of action." },
+            { q: "If you double the radius of a solid disc but keep its mass constant, how does its moment of inertia change?", options: ["Increases by factor of 2", "Increases by factor of 4", "Decreases by factor of 2", "Remains the same"], correct: 1, hint: "$I = \\frac{1}{2}MR^2$. Since $R$ is squared, doubling $R$ makes it $4$ times larger." },
+            { q: "A wheel starts from rest and reaches $20\\text{ rad/s}$ in $4\\text{ s}$. How many radians did it rotate through? (Assume uniform acceleration)", options: ["$20\\text{ rad}$", "$40\\text{ rad}$", "$80\\text{ rad}$", "$160\\text{ rad}$"], correct: 1, hint: "Use angular kinematics: $\\theta = \\frac{\\omega_i + \\omega_f}{2} t = \\frac{0 + 20}{2} \\times 4$." },
+            { q: "In the presence of axle friction, the graph of angular velocity $\\omega$ vs time $t$ for our falling mass system will be:", options: ["A parabola", "A straight line with positive slope", "A straight line with changing slope", "A horizontal line"], correct: 1, hint: "Constant friction means constant net torque, which means constant angular acceleration $\\alpha$. A constant $\\alpha$ yields a linear $\\omega$-$t$ graph." },
+            { q: "A solid sphere and a solid cylinder roll down a ramp without slipping. Why does the sphere win?", options: ["It has less mass", "It has a smaller radius", "It has a smaller shape factor (requires less energy to rotate)", "It experiences less gravity"], correct: 2, hint: "The shape factor for sphere is $0.4$, for cylinder is $0.5$. The sphere requires less energy to spin." },
+            { q: "What is the relationship between angular momentum ($L$), moment of inertia ($I$), and angular velocity ($\\omega$)?", options: ["$L = I/\\omega$", "$L = \\frac{1}{2}I\\omega^2$", "$L = I\\omega$", "$L = I\\alpha$"], correct: 2, hint: "Analogous to linear momentum $p = mv$." }
+        ];
+
+        function buildQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            questions.forEach((q, index) => {
+                let html = `<div class="bg-white p-6 rounded-2xl shadow-sm mb-4 border border-pastel-muted">
+                    <p class="font-bold text-lg text-pastel-text mb-3">Q${index + 1}. ${q.q}</p><div class="space-y-2 ml-4">`;
+                q.options.forEach((opt, optIndex) => {
+                    html += `<label class="flex items-center space-x-3 cursor-pointer p-2 rounded hover:bg-pastel-bg transition">
+                            <input type="radio" name="q${index}" value="${optIndex}" class="form-radio text-pastel-primary w-5 h-5">
+                            <span class="text-md">${opt}</span></label>`;
+                });
+                html += `</div><div class="mt-4 pt-4 border-t border-pastel-muted flex justify-between items-center">
+                        <button type="button" onclick="document.getElementById('hint-${index}').classList.toggle('hidden')" class="text-sm text-pastel-accent font-bold hover:text-pastel-primary transition">Need a Hint?</button>
+                        <div id="hint-${index}" class="hidden text-sm italic text-pastel-text/70 bg-pastel-card px-4 py-2 rounded flex-1 ml-4 border-l-4 border-pastel-accent">${q.hint}</div>
+                    </div></div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function submitQuiz() {
+            let score = 0; let detailsHtml = ''; let weakAreas = { inertia: 0, kinematics: 0, energy: 0, concepts: 0 };
+            
+            questions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const isCorrect = selected && parseInt(selected.value) === q.correct;
+                if (isCorrect) {
+                    score++; detailsHtml += `<div class="p-3 bg-green-50 text-green-800 rounded mb-2 border border-green-200">✅ <strong>Q${index + 1}:</strong> Correct.</div>`;
+                } else {
+                    let studentAnswer = selected ? q.options[parseInt(selected.value)] : "No Answer";
+                    detailsHtml += `<div class="p-3 bg-red-50 text-red-800 rounded mb-2 border border-red-200">❌ <strong>Q${index + 1}:</strong> Incorrect.<br><span class="text-sm">You answered: ${studentAnswer}<br>Correct answer: ${q.options[q.correct]}</span></div>`;
+                    if(index < 5) weakAreas.inertia++; else if(index < 10) weakAreas.kinematics++; else if(index < 15) weakAreas.energy++; else weakAreas.concepts++;
+                }
+            });
+
+            let percentage = (score / questions.length) * 100;
+            studentDetails.lastScore = score;
+            studentDetails.lastPercentage = percentage;
+
+            document.getElementById('report-name-display').innerText = `${studentDetails.name} • ${studentDetails.section}`;
+            document.getElementById('report-score').innerText = `Score: ${score} / 20 (${percentage}%)`;
+            
+            let summary = '';
+            if(percentage >= 80) summary = "Excellent work! You have a strong grasp of Rigid Body Mechanics, suitable for a high 6 or 7 at HL.";
+            else if(percentage >= 60) summary = "Good effort. You understand the basics, but need to review specific application areas. Check the details below.";
+            else summary = "More review is needed. Revisit the Theory tab and play with the simulation while observing the graphs to build intuition.";
+            
+            let weaknesses = [];
+            if(weakAreas.inertia > 2) weaknesses.push("Calculating Moments of Inertia ($I$)");
+            if(weakAreas.kinematics > 2) weaknesses.push("Torque and Angular Acceleration ($\\tau = I\\alpha$)");
+            if(weakAreas.energy > 2) weaknesses.push("Rotational Energy & Work ($E_k = \\frac{1}{2}I\\omega^2$)");
+            if(weakAreas.concepts > 2) weaknesses.push("Angular Momentum & Conservation");
+
+            if(weaknesses.length > 0) {
+                summary += "<br><br><strong>Areas for improvement:</strong><ul class='list-disc pl-5 mt-2'>";
+                weaknesses.forEach(w => summary += `<li>${w}</li>`); summary += "</ul>";
+            }
+
+            document.getElementById('report-summary').innerHTML = summary;
+            document.getElementById('report-details').innerHTML = detailsHtml;
+
+            if(window.MathJax) MathJax.typesetPromise();
+            document.getElementById('report-modal').classList.remove('hidden');
+
+            // Trigger Confetti
+            fireConfetti();
+        }
+
+        function resetQuiz(quiet = false) {
+            if(quiet || confirm("Are you sure you want to clear all your answers?")) {
+                document.getElementById('quiz-form').reset();
+                for(let i=0; i<questions.length; i++) document.getElementById(`hint-${i}`).classList.add('hidden');
+            }
+        }
+
+        // --- Certificate Generation ---
+        document.getElementById('btn-download-cert').addEventListener('click', () => {
+            const certCvs = document.createElement('canvas');
+            certCvs.width = 1000; certCvs.height = 750;
+            const cctx = certCvs.getContext('2d');
+
+            // Background & Border
+            cctx.fillStyle = '#FFF8F0'; cctx.fillRect(0, 0, certCvs.width, certCvs.height);
+            cctx.strokeStyle = '#E76F51'; cctx.lineWidth = 15; cctx.strokeRect(20, 20, certCvs.width - 40, certCvs.height - 40);
+            cctx.strokeStyle = '#2A9D8F'; cctx.lineWidth = 4; cctx.strokeRect(40, 40, certCvs.width - 80, certCvs.height - 80);
+
+            // Watermark/Logo styling placeholder
+            cctx.fillStyle = 'rgba(231, 111, 81, 0.05)';
+            cctx.beginPath(); cctx.arc(500, 375, 200, 0, Math.PI*2); cctx.fill();
+
+            // Text
+            cctx.fillStyle = '#264653'; cctx.textAlign = 'center';
+            cctx.font = 'bold 45px Georgia, serif';
+            cctx.fillText('Certificate of Achievement', 500, 140);
+
+            cctx.font = '22px Arial, sans-serif';
+            cctx.fillText('This proudly certifies that', 500, 220);
+
+            cctx.font = 'italic bold 55px Georgia, serif';
+            cctx.fillStyle = '#E76F51';
+            cctx.fillText(studentDetails.name, 500, 300);
+
+            cctx.fillStyle = '#264653';
+            cctx.font = '20px Arial, sans-serif';
+            cctx.fillText(`${studentDetails.school} | Class: ${studentDetails.section}`, 500, 350);
+
+            cctx.font = '22px Arial, sans-serif';
+            cctx.fillText('has successfully completed the Virtual Laboratory & Assessment for', 500, 430);
+            
+            cctx.font = 'bold 28px Arial, sans-serif';
+            cctx.fillText('IBDP Physics HL: A.4 Rigid Body Mechanics', 500, 480);
+
+            cctx.font = 'bold 35px Arial, sans-serif';
+            cctx.fillStyle = '#2A9D8F';
+            cctx.fillText(`Final Assessment Score: ${studentDetails.lastScore} / 20 (${studentDetails.lastPercentage}%)`, 500, 560);
+
+            let msg = studentDetails.lastPercentage >= 80 ? "Outstanding mastery of complex rotational dynamics!" : 
+                      studentDetails.lastPercentage >= 60 ? "Solid effort! Keep pushing your boundaries in physics." : 
+                      "Good attempt! Continued practice will build lasting intuition.";
+            
+            cctx.font = 'italic 24px Georgia, serif';
+            cctx.fillStyle = '#F4A261';
+            cctx.fillText(msg, 500, 630);
+
+            // Updated requested footer text
+            cctx.font = '14px Arial, sans-serif';
+            cctx.fillStyle = '#999';
+            cctx.fillText(`Anas Khan & Ryan Rego | Physics Teachers | ${new Date().toLocaleDateString()}`, 500, 700);
+
+            // Trigger Download
+            let link = document.createElement('a');
+            link.download = `Physics_Certificate_${studentDetails.name.replace(/\s+/g, '_')}.png`;
+            link.href = certCvs.toDataURL('image/png');
+            link.click();
+        });
+
+        // --- Simple Confetti Implementation ---
+        let confettiParticles = [];
+        let confettiCvs, cCtx;
+        let confettiActive = false;
+
+        function fireConfetti() {
+            confettiCvs = document.getElementById('confetti-canvas');
+            cCtx = confettiCvs.getContext('2d');
+            confettiCvs.width = window.innerWidth; confettiCvs.height = window.innerHeight;
+            confettiCvs.classList.remove('hidden');
+            
+            confettiParticles = [];
+            const colors = ['#E76F51', '#F4A261', '#2A9D8F', '#E9C46A', '#264653'];
+            for(let i=0; i<150; i++) {
+                confettiParticles.push({
+                    x: confettiCvs.width/2, y: confettiCvs.height/2 + 200, // Explode from bottom center
+                    r: Math.random() * 6 + 4,
+                    dx: Math.random() * 20 - 10,
+                    dy: Math.random() * -20 - 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05,
+                    tiltAngle: 0
+                });
+            }
+            confettiActive = true;
+            requestAnimationFrame(renderConfetti);
+            setTimeout(() => { confettiActive = false; setTimeout(() => confettiCvs.classList.add('hidden'), 2000); }, 3000);
+        }
+
+        function renderConfetti() {
+            if(!confettiActive && confettiParticles.every(p => p.y > confettiCvs.height)) return;
+            cCtx.clearRect(0, 0, confettiCvs.width, confettiCvs.height);
+            confettiParticles.forEach(p => {
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                p.dy += 0.2; // gravity
+                p.x += p.dx; p.y += p.dy;
+
+                cCtx.beginPath();
+                cCtx.lineWidth = p.r;
+                cCtx.strokeStyle = p.color;
+                cCtx.moveTo(p.x + p.tilt + p.r, p.y);
+                cCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                cCtx.stroke();
+            });
+            requestAnimationFrame(renderConfetti);
+        }
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.onload = () => {
+            initCharts();
+            buildQuiz();
+            // Start on registration screen, mathjax will trigger on 'Start Lab'
+        };
+
+    </script>
+</body>
+</html>
